@@ -3,33 +3,13 @@ name: signoff-operator
 description: Specialized skill for GDSII stream-out, KLayout DRC smoke checks, Netgen LVS comparison, and Magic extraction triage. Guides agents through honest physical-verification verdicts and their limits.
 ---
 
-# Signoff Operator Skill
+# Inspect layout evidence
 
-This skill guides coding agents through post-P&R physical verification with open-source tools. Its core discipline is **verdict honesty**: report exactly what each tool proved, and never upgrade smoke checks into signoff.
+Identify the requested top cell, netlist and exact PDK revision first. Keep the raw KLayout report, extracted SPICE, reference, Netgen stdout, comparison log and JSON in the same run.
 
----
+- For SKY130, verify merged cell geometry. Check power pins and use a powered reference from after clock-tree synthesis and repair. A LEF-only layout can exercise stream-out but cannot establish device connectivity.
+- Require successful tool execution, a new nonempty database, and explicit marker counts. Report each finding by category. Never suppress informational markers without recording the decision.
+- Use the same requested top cell on each side of LVS. Reject malformed pin counts before comparison. Correlate the final top-level verdict with JSON, both net and device totals, and property mismatches. Matching child cells alone cannot establish top-level equivalence.
+- Use both a positive comparison and a negative control such as a disconnected connection. A successful Netgen process can still report a circuit mismatch. Treat missing output or contradictory verdicts as incomplete evidence.
 
-## 1. The Handoff Chain
-
-```text
-[routed DEF] --gds_stream_out--> [GDSII] --drc_klayout--> [DRC findings]
-[layout (.mag/GDS)] --extract_magic--> [layout.spice] --lvs_netgen--> [match/mismatch vs schematic.spice]
-```
-
-- `gds_info` first when handed an unknown layout: top cells, layers, bbox, shape counts. No PDK needed.
-- `gds_stream_out` produces **abstract-level** GDS (cell footprints from LEF, no transistor geometry): valid DRC input and handoff preview, not tapeout GDS.
-
-## 2. Verdict Discipline
-
-- **DRC**: default is a generated generic width/space smoke deck over the layout's own layers — geometry sanity, NOT foundry signoff. A real verdict needs a PDK rule deck via `deck_file`. Zero findings on the smoke deck means "no gross errors," never "DRC clean."
-- **LVS**: Netgen compares SPICE-vs-SPICE structurally (`nosetup` default). **Property errors count as mismatch** even when topology matches. Pass a PDK setup file for device-class mapping when available. Sky130 full-loop LVS is proven on the counter and the `regfile32x32` scale vehicle when the DEF has real wires (`detail_route`) and a SPICE schematic from synth.
-- **Extraction**: Magic runs on generic technology without a PDK tech file — correct flow plumbing, device values not trustworthy. Require `tech_file` before quoting extracted numbers.
-- **Failure taxonomy**: `INCONCLUSIVE`/tool-error (missing files, unreadable GDS) is reported as tool failure with the stderr tail, never as a clean bill.
-
-## 3. Checklist
-
-- [ ] Did `gds_info` confirm the expected top cell and layers before checking?
-- [ ] Is the DRC deck identified (generated-smoke vs PDK) in the verdict?
-- [ ] For LVS mismatch: are property errors distinguished from topology mismatches?
-- [ ] Are `*.lyrdb` / `comp.out` artifacts referenced by path, not pasted inline?
-- [ ] Does any "clean" claim name the deck and scope that produced it?
+Report the deck version and limitations. Layout checks on a teaching PDK do not establish fabrication readiness.

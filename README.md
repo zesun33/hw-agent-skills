@@ -34,17 +34,9 @@ This repository is distributed as source files and is not an npm package. Copy o
 
 ---
 
-## ⚡ Quick Tour: Why Coding Agents Need `hw-agent-skills`
+## What the guidance covers
 
-### The Cognitive Gap in General LLMs
-| General Coding Agent (No Skills) | Hardware-Specialized Agent (With `hw-agent-skills`) |
-| :--- | :--- |
-| Uses blocking `=` in sequential blocks, creating simulation race conditions | Enforces strict assignment discipline: `<=` for sequential, `=` for combinational |
-| Leaves `if`/`case` branches unassigned, silently inferring transparent latches | Flags incomplete branch coverage before synthesis |
-| Generates visual-inspection testbenches that require human waveform viewing | Generates self-checking assertion suites with `$fatal` and timeout guards |
-| Guesses performance bottlenecks in CUDA/Triton kernels | Mathematically calculates Operational Arithmetic Intensity (I = FLOPs / Byte) |
-
----
+The rubrics ask an agent to check assignment discipline, full branch coverage, reset semantics and self-checking assertions. They separate bounded checks from induction and estimates from measured results. The first six-task local experiment produced the same outcomes with and without the three supplied rubrics. This leaves their incremental effect unresolved.
 
 ## The Skills Pack
 
